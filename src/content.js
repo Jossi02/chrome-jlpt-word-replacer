@@ -12,7 +12,7 @@ window.KOJA = window.KOJA || {};
 
   var state = {
     root: null,
-    seenIds: new Set(),   // §F1 단어당 첫 등장만. 재스캔 사이에도 유지된다
+    seenIds: new Set(),   // 밀도로 건너뛴 ID도 재스캔에서 다시 후보로 세지 않는다
     candSeq: 0,           // §F2 밀도용 러닝 카운터 (D1-A4 시맨틱 — 노드마다 리셋하지 않는다)
     total: 0,
     settings: { enabled: true, furigana: true, level: 'N5', density: 100 }
@@ -42,10 +42,11 @@ window.KOJA = window.KOJA || {};
 
         var picks = [];
         for (var i = 0; i < ms.length; i++) {
-          if (state.seenIds.has(ms[i].entry.id)) continue;      // 첫 등장만
-          if (!KOJA.matcher.shouldSelect(state.candSeq++, density)) continue; // 결정적 밀도
           if (state.total + picks.length >= MAX_REPLACEMENTS) break;
-          state.seenIds.add(ms[i].entry.id);
+          var id = ms[i].entry.id;
+          if (state.seenIds.has(id)) continue;      // 첫 등장만
+          state.seenIds.add(id);
+          if (!KOJA.matcher.shouldSelect(state.candSeq++, density)) continue; // 결정적 밀도
           picks.push(ms[i]);
         }
         if (picks.length) state.total += KOJA.replacer.applyMatches(node, picks);
